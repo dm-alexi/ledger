@@ -27,15 +27,15 @@ func (m Money) String() string {
 func ParseMoney(s string) (money Money, err error) {
 	defer func() {
 		if err != nil {
-			err = fmt.Errorf("input = %s: %w", s, err)
+			err = fmt.Errorf("ledger: parse money %q: %w", s, err)
 		}
 	}()
 	parts := strings.SplitN(strings.TrimSpace(s), ".", 2)
-	negative := parts[0][0] == '-'
 	amount, err := strconv.ParseInt(parts[0], 10, 64)
 	if err != nil {
 		return 0, ErrParse
 	}
+	negative := parts[0][0] == '-'
 	var fract int64
 	if len(parts) == 2 {
 		if len(parts[1]) != 2 || !isDigit(parts[1][0]) || !isDigit(parts[1][1]) {

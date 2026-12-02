@@ -97,6 +97,16 @@ func TestParseMoney(t *testing.T) {
 			want:  math.MaxInt64,
 		},
 		{
+			name:  "Plus sign",
+			input: "+3",
+			want:  300,
+		},
+		{
+			name:  "Leading and trailing whitespaces",
+			input: " 1.00  ",
+			want:  100,
+		},
+		{
 			name:  "Loose format",
 			input: " \t +025555.79   \n",
 			want:  2555579,
@@ -118,59 +128,75 @@ func TestParseMoney(t *testing.T) {
 }
 
 func TestParseMoney_RoundTrip(t *testing.T) {
-	m := Money(-1234)
-	got, err := ParseMoney(m.String())
-	if err != nil {
-		t.Fatalf("ParseMoney(%s), got error %v, want nil", m.String(), err)
-	}
-	if got != m {
-		t.Errorf("ParseMoney(%s), got %v, want %v", m.String(), got, m)
+	tests := []Money{-1234, 0, -5, 5, -100, math.MaxInt64, math.MinInt64}
+	for _, tt := range tests {
+		t.Run(tt.String(), func(t *testing.T) {
+			got, err := ParseMoney(tt.String())
+			if err != nil {
+				t.Fatalf("ParseMoney(%s), got error %v, want nil", tt.String(), err)
+			}
+			if got != tt {
+				t.Errorf("ParseMoney(%s), got %v, want %v", tt.String(), got, tt)
+			}
+		})
 	}
 }
 
 func TestParseMoney_Error(t *testing.T) {
 	tests := []struct {
-		name    string
-		input   string
-		wantErr error
+		name  string
+		input string
 	}{
 		{
-			name:    "not a number",
-			input:   "1456fx",
-			wantErr: ErrParse,
+			name:  "not a number",
+			input: "1456fx",
 		},
 		{
-			name:    "two signs",
-			input:   "--1456",
-			wantErr: ErrParse,
+			name:  "two signs",
+			input: "--1456",
 		},
 		{
-			name:    "extra decimal point",
-			input:   "1456.12.00",
-			wantErr: ErrParse,
+			name:  "extra decimal point",
+			input: "1456.12.00",
 		},
 		{
-			name:    "extra fraction digits",
-			input:   "1456.1200",
-			wantErr: ErrParse,
+			name:  "extra fraction digits",
+			input: "1456.1200",
 		},
 		{
-			name:    "out of bounds",
-			input:   "92233720368547758.08",
-			wantErr: ErrParse,
+			name:  "out of bounds",
+			input: "92233720368547758.08",
 		},
 		{
-			name:    "out of bounds negative",
-			input:   "-92233720368547758.09",
-			wantErr: ErrParse,
+			name:  "out of bounds negative",
+			input: "-92233720368547758.09",
+		},
+		{
+			name:  "fraction too short",
+			input: "1.5",
+		},
+		{
+			name:  "fraction too long",
+			input: "1.555",
+		},
+		{
+			name:  "no integer part",
+			input: ".50",
+		},
+		{
+			name:  "empty",
+			input: "",
+		},
+		{
+			name:  "whitespaces only",
+			input: "     ",
 		},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			_, err := ParseMoney(tt.input)
-			if !errors.Is(err, tt.wantErr) {
-				t.Fatalf("ParseMoney(%s), got error %v, want %v", tt.input, err, tt.wantErr)
+			if !errors.Is(err, ErrParse) {
+				t.Fatalf("ParseMoney(%s), got error %v, want %v", tt.input, err, ErrParse)
 			}
 		})
 
