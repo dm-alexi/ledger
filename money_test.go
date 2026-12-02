@@ -40,7 +40,7 @@ func TestMoney_String(t *testing.T) {
 	}
 }
 
-func Test_ParseMoney(t *testing.T) {
+func TestParseMoney(t *testing.T) {
 	tests := []struct {
 		name  string
 		input string
@@ -77,7 +77,17 @@ func Test_ParseMoney(t *testing.T) {
 			want:  -1234,
 		},
 		{
-			name:  "Minimmum",
+			name:  "Small amount",
+			input: "0.05",
+			want:  5,
+		},
+		{
+			name:  "Small negative amount",
+			input: "-0.05",
+			want:  -5,
+		},
+		{
+			name:  "Minimum",
 			input: "-92233720368547758.08",
 			want:  math.MinInt64,
 		},
@@ -107,7 +117,7 @@ func Test_ParseMoney(t *testing.T) {
 	}
 }
 
-func Test_ParseMoney_RoundTrip(t *testing.T) {
+func TestParseMoney_RoundTrip(t *testing.T) {
 	m := Money(-1234)
 	got, err := ParseMoney(m.String())
 	if err != nil {
@@ -118,14 +128,14 @@ func Test_ParseMoney_RoundTrip(t *testing.T) {
 	}
 }
 
-func Test_ParseMoneyError(t *testing.T) {
+func TestParseMoney_Error(t *testing.T) {
 	tests := []struct {
 		name    string
 		input   string
 		wantErr error
 	}{
 		{
-			name:    "not an number",
+			name:    "not a number",
 			input:   "1456fx",
 			wantErr: ErrParse,
 		},

@@ -24,8 +24,14 @@ func (m Money) String() string {
 // Leading and trailing spaces are accepted. The string must contain only digits with 2 exceptions:
 // 1) a leading sign is accepted;
 // 2) a single decimal dot; if it is present there must be exactly two digits following it.
-func ParseMoney(s string) (Money, error) {
+func ParseMoney(s string) (money Money, err error) {
+	defer func() {
+		if err != nil {
+			err = fmt.Errorf("input = %s: %w", s, err)
+		}
+	}()
 	parts := strings.SplitN(strings.TrimSpace(s), ".", 2)
+	negative := parts[0][0] == '-'
 	amount, err := strconv.ParseInt(parts[0], 10, 64)
 	if err != nil {
 		return 0, ErrParse
@@ -37,7 +43,7 @@ func ParseMoney(s string) (Money, error) {
 		}
 		fract = int64((parts[1][0]-'0')*10 + parts[1][1] - '0')
 	}
-	if amount >= 0 {
+	if amount >= 0 && !negative {
 		if amount > (math.MaxInt64-fract)/100 {
 			return 0, ErrParse
 		}

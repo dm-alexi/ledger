@@ -75,11 +75,11 @@ func (l *Ledger) Transfer(from, to string, amt Money) error {
 	if !ok {
 		return fmt.Errorf("account id=%q: %w", to, ErrNotFound)
 	}
-	if from == to || amt == 0 {
-		return nil
-	}
 	if amt < 0 {
 		return fmt.Errorf("account id=%q: %w", from, ErrInvalidAmount)
+	}
+	if from == to || amt == 0 {
+		return nil
 	}
 	if amt > fromBalance {
 		return &InsufficientFundsError{ID: from, Balance: fromBalance, Needed: amt}
@@ -99,7 +99,7 @@ func (l *Ledger) WriteStatement(w io.Writer, id string) error {
 	if !ok {
 		return fmt.Errorf("account id=%q: %w", id, ErrNotFound)
 	}
-	if _, err := fmt.Fprint(w, "ext | Contragent                               |    Amount    |\n----+------------------------------------------+--------------|\n"); err != nil {
+	if _, err := fmt.Fprint(w, "ext | Counterparty                             |    Amount    |\n----+------------------------------------------+--------------|\n"); err != nil {
 		return err
 	}
 	for _, entry := range l.journal {

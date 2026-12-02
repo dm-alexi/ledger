@@ -2,7 +2,6 @@ package ledger
 
 import (
 	"errors"
-	"fmt"
 	"maps"
 	"math"
 	"slices"
@@ -201,15 +200,6 @@ func TestLedger_Transfer(t *testing.T) {
 			wantErr: nil,
 		},
 		{
-			name:    "Sender error",
-			ledger:  Ledger{book: map[string]Money{"id1": 1400, "id2": 5000}},
-			from:    "id1",
-			to:      "id2",
-			amt:     1600,
-			want:    Ledger{book: map[string]Money{"id1": 1400, "id2": 5000}},
-			wantErr: &InsufficientFundsError{ID: "id1", Balance: 1400, Needed: 1600},
-		},
-		{
 			name:    "Receiver error",
 			ledger:  Ledger{book: map[string]Money{"id1": math.MaxInt64, "id2": math.MaxInt64}},
 			from:    "id1",
@@ -230,6 +220,15 @@ func TestLedger_Transfer(t *testing.T) {
 				t.Errorf("Transfer(%s, %s, %s), got %v, want %v", tt.from, tt.to, tt.amt, tt.ledger, tt.want)
 			}
 		})
+	}
+}
+
+func TestLedger_Transfer_Insufficient(t *testing.T) {
+	ledger := Ledger{book: map[string]Money{"id1": 1400, "id2": 5000}}
+	wantErr := InsufficientFundsError{ID: "id1", Balance: 1400, Needed: 1600}
+	err := ledger.Transfer("id1", "id2", 1600)
+	if senderErr, ok := errors.AsType[*InsufficientFundsError](err); !ok || *senderErr != wantErr {
+		t.Fatalf("Transfer(id1, id2, 1600), got error %v, want error %v", err, wantErr)
 	}
 }
 
@@ -263,17 +262,17 @@ func TestLedger_WriteStatement(t *testing.T) {
 			ledger: Ledger{
 				book: map[string]Money{"id1": 800, "id2": 5600},
 				journal: []journalEntry{
-					{from: "", to: "id2", amount: 5000},
-					{from: "", to: "id1", amount: 1400},
+					{from: "", to: "id2", amount: 5000, external: true},
+					{from: "", to: "id1", amount: 1400, external: true},
 					{from: "id1", to: "id2", amount: 600},
 				},
 			},
 			id:      "id1",
 			writer:  &miniWriter{buf: make([]byte, 256)},
 			wantErr: nil,
-			content: `ext | Contragent                               |    Amount    |
+			content: `ext | Counterparty                             |    Amount    |
 ----+------------------------------------------+--------------|
-    |                                          |        14.00 |
+*   |                                          |        14.00 |
     | id2                                      |        -6.00 |
 `,
 		},
@@ -282,17 +281,17 @@ func TestLedger_WriteStatement(t *testing.T) {
 			ledger: Ledger{
 				book: map[string]Money{"id1": 800, "id2": 5600},
 				journal: []journalEntry{
-					{from: "", to: "id2", amount: 5000},
-					{from: "", to: "id1", amount: 1400},
+					{from: "", to: "id2", amount: 5000, external: true},
+					{from: "", to: "id1", amount: 1400, external: true},
 					{from: "id1", to: "id2", amount: 600},
 				},
 			},
 			id:      "id1",
 			writer:  &miniWriter{buf: make([]byte, 255)},
 			wantErr: errWrite,
-			content: `ext | Contragent                               |    Amount    |
+			content: `ext | Counterparty                             |    Amount    |
 ----+------------------------------------------+--------------|
-    |                                          |        14.00 |
+*   |                                          |        14.00 |
 `,
 		},
 	}
@@ -303,8 +302,7 @@ func TestLedger_WriteStatement(t *testing.T) {
 				t.Fatalf("WriteStatement(%s), got error %v, want error %v", tt.id, err, tt.wantErr)
 			}
 			if string(tt.writer.buf[:tt.writer.pos]) != tt.content {
-				fmt.Println(len(string(tt.writer.buf[:tt.writer.pos])), len(tt.content))
-				t.Errorf("WriteStatement(%s), got:\n%v, want:\n%v", tt.id, string(tt.writer.buf), tt.content)
+				t.Errorf("WriteStatement(%s), got:\n%v, want:\n%v", tt.id, string(tt.writer.buf[:tt.writer.pos]), tt.content)
 			}
 		})
 	}

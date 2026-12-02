@@ -30,11 +30,3 @@ type InsufficientFundsError struct {
 func (e *InsufficientFundsError) Error() string {
 	return fmt.Sprintf("not enough funds to perform transaction on ID %q; current balance: %s, needed: %s", e.ID, e.Balance, e.Needed)
 }
-
-// Is for error comparison
-func (e *InsufficientFundsError) Is(target error) bool {
-	if other, ok := target.(*InsufficientFundsError); ok {
-		return *e == *other
-	}
-	return false
-}
