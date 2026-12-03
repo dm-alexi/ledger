@@ -4,4 +4,9 @@ check:
 	go test ./... -race
 	go vet ./...
 	staticcheck ./...
-	test -z $$(gofmt -l .)
+	@files="$$(gofmt -l .)"; \
+	if [ -n "$$files" ]; then \
+		echo "gofmt errors:"; \
+		echo "$$files"; \
+		exit 1; \
+	fi
